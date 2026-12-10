@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1317">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Pocket%20Radar%22%2C%22display%22%3A%22fullscreen%22%2C%22background_color%22%3A%22%230e1317%22%7D">
+<title>Pocket Radar Scope</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the plot fills the whole screen; a thin status bar floats on top and a compact readout + controls bar floats at the bottom. */
+:root {
+  --bg: #f4f6f8;
+  --surface: rgba(255, 255, 255, 0.86);
+  --line: #d5dce2;
+  --line-strong: #aab6c0;
+  --text: #15202b;
+  --muted: #5f6e7a;
+  --accent: #0b6bcb;
+  --warn: #c77700;
+  --alert: #d93036;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1317; --surface: rgba(20, 27, 33, 0.86); --line: #222c34; --line-strong: #3a4853;
+    --text: #e6edf2; --muted: #8d9ba6; --accent: #4ea4ff; --warn: #f0a531; --alert: #ff5c61; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1317; --surface: rgba(20, 27, 33, 0.86); --line: #222c34; --line-strong: #3a4853;
+  --text: #e6edf2; --muted: #8d9ba6; --accent: #4ea4ff; --warn: #f0a531; --alert: #ff5c61; color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 14px;
+  overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none;
+}
+canvas#scope { position: fixed; inset: 0; width: 100vw; height: 100%; display: block; touch-action: none; }
+.bar {
+  position: fixed; left: 0; right: 0; z-index: 2;
+  padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));
+}
+.top { top: 0; padding-top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-variant-numeric: tabular-nums;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.chip.live .dot { background: var(--accent); }
+.chip.demo .dot { background: var(--warn); }
+.chip.err { color: var(--alert); } .chip.err .dot { background: var(--alert); }
+.bottom {
+  bottom: 0; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 4px; }
+.readout div { min-width: 0; padding: 0 8px; border-left: 1px solid var(--line); }
+.readout div:first-child { border-left: 0; }
+.k { display: block; font-size: 11px; color: var(--muted); }
+.v { font-family: var(--font-num); font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v small { font-family: var(--font-ui); font-size: 11px; color: var(--muted); margin-left: 2px; }
+.v.warn { color: var(--warn); } .v.alert { color: var(--alert); }
+.controls { display: flex; gap: 6px; padding: 6px; }
+button {
+  flex: 1 1 0; min-width: 0; font: 500 13px var(--font-ui); color: var(--text); background: transparent;
+  border: 1px solid transparent; border-radius: 8px; padding: 10px 4px; cursor: pointer; white-space: nowrap;
+}
+button.primary { background: var(--accent); color: #fff; flex-grow: 1.6; }
+@media (max-width: 420px) { .controls { gap: 2px; } button { font-size: 12.5px; padding: 10px 2px; } }
+button[aria-pressed="true"] { border-color: var(--line-strong); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#msg { font-size: 12px; color: var(--muted); margin: 0; padding: 0 4px; min-height: 1.2em; }
+#msg.err { color: var(--alert); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .bottom { flex-direction: row; align-items: stretch; }
+  .readout { flex: 1 1 auto; } .controls { flex: 0 0 auto; } .controls button { flex: 0 0 auto; padding: 8px 12px; }
+  #msg { display: none; }
+}
+</style>
+</head>
+<body>
+
+
+<canvas id="scope" aria-label="Top-down radar map with you in the centre, people ahead and behind shown with motion arrows"></canvas>
+
+<div class="bar top" id="topBar">
+  <span id="srcChip" class="chip demo"><span class="dot"></span><span id="srcText">Demo</span></span>
+  <span class="chip" id="countChip">0 people</span>
+</div>
+
+<div class="bar bottom" id="bottomBar">
+  <div class="panel readout" aria-live="polite">
+    <div><span class="k">Nearest</span><span class="v" id="rDist">--<small>m</small></span></div>
+    <div><span class="k">Bearing</span><span class="v" id="rAng">--<small>°</small></span></div>
+    <div><span class="k">Speed</span><span class="v" id="rSpd">--<small>m/s</small></span></div>
+    <div><span class="k">Range</span><span class="v" id="rRange">6<small>m</small></span></div>
+  </div>
+  <div class="panel controls">
+    <button id="btnUsb" class="primary">Connect</button>
+    <button id="btnDemo" aria-pressed="true">Demo</button>
+    <button id="btnSound" aria-pressed="false">Sound</button>
+    <button id="btnRange">Range</button>
+    <button id="btnView">View</button>
+    <button id="btnFull">Full</button>
+  </div>
+  <p id="msg">Simulated people ahead and behind. Tap View to switch layouts.</p>
+</div>
+
+<script>
+"use strict";
+/* ---------------- LD2450 frame parser ----------------
+   Frame (30 bytes): AA FF 03 00 | 3 x target (8 bytes) | 55 CC
+   Target: x int16, y int16, speed int16, resolution uint16, little-endian.
+   Sign: bit 15 set = positive, clear = negative; magnitude is the low 15 bits.
+   x, y and resolution in mm, speed in cm/s. An all-zero target is empty. */
+const LD2450 = {
+  HEAD: [0xAA, 0xFF, 0x03, 0x00], TAIL: [0x55, 0xCC], LEN: 30,
+  frames: 0, bytes: 0,
+  /* Commands (host to radar): FD FC FB FA | len u16 | cmd u16 | data | 04 03 02 01.
+     The Rd-03D powers up in single-target mode, so the app switches it to multi-target (0x0090),
+     wrapped in open-config (0x00FF) and close-config (0x00FE). An LD2450 accepts the same sequence. */
+  cmd(word, data = []) {
+    const len = 2 + data.length;
+    return new Uint8Array([0xFD, 0xFC, 0xFB, 0xFA, len & 255, len >> 8, word & 255, word >> 8, ...data, 0x04, 0x03, 0x02, 0x01]);
+  },
+  multiTargetSequence() { return [LD2450.cmd(0x00FF, [0x01, 0x00]), LD2450.cmd(0x0090), LD2450.cmd(0x00FE)]; },
+  signed(lo, hi) { const raw = lo | (hi << 8); const mag = raw & 0x7FFF; return (raw & 0x8000) ? mag : -mag; },
+  createParser(onFrame) {
+    let buf = new Uint8Array(0);
+    return function push(chunk) {
+      LD2450.bytes += chunk.length;
+      const merged = new Uint8Array(buf.length + chunk.length);
+      merged.set(buf); merged.set(chunk, buf.length); buf = merged;
+      let i = 0;
+      while (i + LD2450.LEN <= buf.length) {
+        if (buf[i] === 0xAA && buf[i+1] === 0xFF && buf[i+2] === 0x03 && (buf[i+3] === 0x00 || buf[i+3] === 0x01) &&
+            buf[i+28] === 0x55 && buf[i+29] === 0xCC) {
+          const targets = [];
+          for (let t = 0; t < 3; t++) {
+            const o = i + 4 + t * 8;
+            let empty = true; for (let k = 0; k < 8; k++) if (buf[o+k]) { empty = false; break; }
+            if (empty) continue;
+            const sp = LD2450.signed(buf[o+4], buf[o+5]);
+            if (Math.abs(sp) === 248 || Math.abs(sp) === 256) continue; // Rd-03D "no Doppler" filler, not a real target
+            targets.push({
+              id: t,
+              x: LD2450.signed(buf[o], buf[o+1]) / 1000,
+              y: LD2450.signed(buf[o+2], buf[o+3]) / 1000,
+              speed: LD2450.signed(buf[o+4], buf[o+5]) / 100,
+              res: (buf[o+6] | (buf[o+7] << 8)) / 1000
+            });
+          }
+          LD2450.frames++;
+          onFrame(targets, buf[i+3]);   // 0x00 = normal LD2450 frame; 0x01 = rear radar via a two-radar bridge
+          i += LD2450.LEN;
+        } else i++;
+      }
+      buf = buf.slice(i);
+      if (buf.length > 512) buf = buf.slice(-64);
+    };
+  }
+};
+window.LD2450 = LD2450;
+
+/* ---------------- USB serial transports ----------------
+   1. Web Serial (desktop Chrome, and Chrome for Android where the phone exposes the port).
+   2. WebUSB driver for Silicon Labs CP210x adapters (vendor 0x10C4).
+   3. WebUSB driver for CDC-ACM devices (RP2040, ESP32-S3 native USB, many others). */
+const BAUD = 256000;
+async function openWebSerial(onData) {
+  const port = await navigator.serial.requestPort();
+  await port.open({ baudRate: BAUD, dataBits: 8, stopBits: 1, parity: "none" });
+  const reader = port.readable.getReader();
+  const writer = port.writable ? port.writable.getWriter() : null;
+  let alive = true;
+  (async () => { try { while (alive) { const { value, done } = await reader.read(); if (done) break; if (value) onData(value); } } catch (e) { fail(e); } })();
+  return { name: "USB (Web Serial)",
+    async write(bytes) { if (writer) await writer.write(bytes); },
+    async close() { alive = false; try { await reader.cancel(); } catch {} try { writer && writer.releaseLock(); } catch {} try { await port.close(); } catch {} } };
+}
+async function openWebUsb(onData) {
+  const device = await navigator.usb.requestDevice({ filters: [{ vendorId: 0x10C4 }, { classCode: 0x02 }, { classCode: 0x0A }] });
+  await device.open();
+  if (device.configuration === null) await device.selectConfiguration(1);
+  const ifaces = device.configuration.interfaces;
+  let dataIf, inEp, kind;
+  if (device.vendorId === 0x10C4) {
+    kind = "CP210x"; dataIf = ifaces[0];
+  } else {
+    kind = "CDC-ACM";
+    dataIf = ifaces.find(i => i.alternates[0].interfaceClass === 0x0A);
+  }
+  if (!dataIf) throw new Error("This USB device is not a supported serial adapter. Use a CP2102 adapter.");
+  const alt = dataIf.alternates[0];
+  inEp = alt.endpoints.find(e => e.direction === "in" && e.type === "bulk");
+  const outEp = alt.endpoints.find(e => e.direction === "out" && e.type === "bulk");
+  await device.claimInterface(dataIf.interfaceNumber);
+  const baud = new Uint8Array(new Uint32Array([BAUD]).buffer);
+  if (kind === "CP210x") {
+    const ctl = (request, value, data) => device.controlTransferOut({ requestType: "vendor", recipient: "interface", request, value, index: dataIf.interfaceNumber }, data);
+    await ctl(0x00, 0x0001);            // IFC_ENABLE
+    await ctl(0x03, 0x0800);            // SET_LINE_CTL: 8 data bits, no parity, 1 stop bit
+    await ctl(0x1E, 0x0000, baud);      // SET_BAUDRATE
+    await ctl(0x07, 0x0303);            // SET_MHS: DTR and RTS on
+  } else {
+    const ctrlIf = ifaces.find(i => i.alternates[0].interfaceClass === 0x02);
+    if (ctrlIf) { try { await device.claimInterface(ctrlIf.interfaceNumber); } catch {} }
+    const idx = ctrlIf ? ctrlIf.interfaceNumber : 0;
+    const coding = new Uint8Array([...baud, 0, 0, 8]); // baud, 1 stop bit, no parity, 8 bits
+    await device.controlTransferOut({ requestType: "class", recipient: "interface", request: 0x20, value: 0, index: idx }, coding);
+    await device.controlTransferOut({ requestType: "class", recipient: "interface", request: 0x22, value: 0x03, index: idx });
+  }
+  let alive = true;
+  (async () => {
+    try {
+      while (alive) {
+        const r = await device.transferIn(inEp.endpointNumber, 64);
+        if (r.data && r.data.byteLength) {
+          // CP210x and CDC send raw bytes, no status header
+          onData(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength));
+        }
+      }
+    } catch (e) { if (alive) fail(e); }
+  })();
+  return { name: "USB (" + kind + ")",
+    async write(bytes) { if (outEp) await device.transferOut(outEp.endpointNumber, bytes); },
+    async close() { alive = false; try { await device.close(); } catch {} } };
+}
+
+/* ---------------- Demo targets ----------------
+   Ahead: one person walking a loop, one crossing behind a wall at about 4 m who drops out now and then,
+   and one standing still who fades in and out, as a Doppler radar shows them.
+   Behind: one person following at a distance and one passing across. Rear radar coordinates are
+   reported the way a backward-facing module would see them (its own x and y). */
+function demoTargets(t) {
+  const front = [], rear = [];
+  const a = t * 0.25;
+  front.push({ id: 0, x: 1.6 * Math.sin(a), y: 2.6 + 1.2 * Math.cos(a * 0.7), speed: 0.9 * Math.cos(a) });
+  const crossPhase = (t * 0.12) % 2;
+  if (Math.sin(t * 1.7) > -0.6) front.push({ id: 1, x: -2.6 + 2.6 * crossPhase, y: 4.3 + 0.15 * Math.sin(t * 3), speed: 0.6 });
+  if (Math.sin(t * 0.31) > 0.1) front.push({ id: 2, x: 1.9, y: 5.1, speed: 0 });
+  rear.push({ id: 0, x: 0.5 * Math.sin(t * 0.4), y: 3.2 + 1.4 * Math.sin(t * 0.18), speed: 0.3 });
+  const p = (t * 0.1) % 1;
+  rear.push({ id: 1, x: 3 - 6 * p, y: 1.8 + 0.4 * p, speed: 0.5 });
+  return { front, rear };
+}
+
+/* ---------------- Plot state ----------------
+   World frame: the user is at (0, 0), +y is straight ahead, +x is to the right, in metres.
+   The front radar faces +y. The rear radar faces -y, so its readings are turned 180 degrees. */
+const RANGES = [3, 6, 8];
+const FOV = 60 * Math.PI / 180;           // half-angle: one LD2450 covers about 120 degrees
+const TRAIL_SECONDS = 3;
+const ARROW_SECONDS = 1.5;
+const SELF_ZONE = 0.6;                    // rear radar ignores anything closer than this: the person holding the phone                // arrow tip = where the person will be in 1.5 s
+const VIEWS = ["split", "front", "frontWide"];
+const VIEW_LABEL = { split: "Ahead + behind", front: "Ahead", frontWide: "Ahead, wide" };
+const state = {
+  sources: [], demo: true, sound: false, rangeIdx: 1, view: "split",
+  tracks: new Map(), lastFrameAt: { f: 0, r: 0 }, lastBeep: 0, lastVibe: 0
+};
+const $ = id => document.getElementById(id);
+const cv = $("scope"), ctx = cv.getContext("2d");
+let C = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  C = { bg: g("--bg"), line: g("--line"), strong: g("--line-strong"), text: g("--text"), muted: g("--muted"),
+        accent: g("--accent"), warn: g("--warn"), alert: g("--alert"), num: g("--font-num"), ui: g("--font-ui") };
+}
+readColors();
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+function resize() {
+  const d = window.devicePixelRatio || 1;
+  cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+window.addEventListener("resize", resize);
+new ResizeObserver(resize).observe(document.body);
+
+/* ---------------- Geometry ----------------
+   Every view is a uniform metres-to-pixels scale around the user, so distances are never stretched. */
+function geom() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  const top = $("topBar").getBoundingClientRect().bottom + 10;
+  const bottom = $("bottomBar").getBoundingClientRect().top - 10;
+  const availH = Math.max(80, bottom - top), availW = w - 24, range = RANGES[state.rangeIdx];
+  if (state.view === "split") {
+    const s = availH / (2 * range);                       // fills the height: range ahead + range behind
+    return { w, h, top, bottom, s, ox: w / 2, oy: top + availH / 2, range, split: true };
+  }
+  const half = state.view === "frontWide" ? FOV : 35 * Math.PI / 180;
+  const R = Math.max(60, Math.min(availH - 16, (availW / 2) / Math.sin(half)));
+  return { w, h, top, bottom, s: R / range, ox: w / 2, oy: top + 16 + (availH - 16 + R) / 2, range, split: false };
+}
+const toScreen = (g, x, y) => [g.ox + x * g.s, g.oy - y * g.s];
+
+/* ---------------- Drawing ---------------- */
+function wedge(g, facing) {           // coverage of one radar, facing = +1 ahead, -1 behind
+  const R = g.range * g.s, mid = facing > 0 ? -Math.PI / 2 : Math.PI / 2;
+  ctx.beginPath(); ctx.moveTo(g.ox, g.oy); ctx.arc(g.ox, g.oy, R, mid - FOV, mid + FOV); ctx.closePath();
+}
+let hatch = null, hatchKey = "";
+function hatchPattern() {
+  const key = C.line + C.bg;
+  if (hatch && hatchKey === key) return hatch;
+  const p = document.createElement("canvas"); p.width = p.height = 10;
+  const c = p.getContext("2d"); c.strokeStyle = C.line; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(0, 10); c.lineTo(10, 0); c.stroke();
+  hatch = ctx.createPattern(p, "repeat"); hatchKey = key; return hatch;
+}
+
+function drawSplit(g, rearActive) {
+  const x0 = 12, x1 = g.w - 12, yTop = g.oy - g.range * g.s, yBot = g.oy + g.range * g.s;
+  // two boxes: ahead (top) and behind (bottom)
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, yTop, x1 - x0, yBot - yTop); ctx.clip();
+  // everything not covered is hatched first, then coverage is cut out of it
+  ctx.fillStyle = hatchPattern(); ctx.fillRect(x0, yTop, x1 - x0, yBot - yTop);
+  ctx.fillStyle = C.bg;
+  wedge(g, 1); ctx.fill();
+  if (rearActive) { wedge(g, -1); ctx.fill(); }
+  ctx.fillStyle = C.line; ctx.globalAlpha = 0.25;
+  wedge(g, 1); ctx.fill(); if (rearActive) { wedge(g, -1); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // 1 m grid
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+  const mx = Math.ceil((x1 - g.ox) / g.s);
+  for (let m = -mx; m <= mx; m++) { const X = g.ox + m * g.s; ctx.beginPath(); ctx.moveTo(X, yTop); ctx.lineTo(X, yBot); ctx.stroke(); }
+  for (let m = -g.range; m <= g.range; m++) { const Y = g.oy - m * g.s; ctx.beginPath(); ctx.moveTo(x0, Y); ctx.lineTo(x1, Y); ctx.stroke(); }
+  // coverage edges
+  ctx.strokeStyle = C.strong; wedge(g, 1); ctx.stroke(); if (rearActive) { wedge(g, -1); ctx.stroke(); }
+  ctx.restore();
+  // box outlines and divider
+  ctx.strokeStyle = C.strong; ctx.lineWidth = 1;
+  ctx.strokeRect(x0 + 0.5, yTop + 0.5, x1 - x0 - 1, g.oy - yTop - 3);
+  ctx.strokeRect(x0 + 0.5, g.oy + 2.5, x1 - x0 - 1, yBot - g.oy - 3);
+  // labels
+  ctx.font = "500 11px " + C.ui; ctx.fillStyle = C.muted; ctx.textBaseline = "top"; ctx.textAlign = "left";
+  ctx.fillText("AHEAD", x0 + 8, yTop + 7);
+  ctx.fillText(rearActive ? "BEHIND" : "BEHIND  ·  no rear radar", x0 + 8, g.oy + 9);
+  ctx.font = "500 11px " + C.num; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const step = g.range > 6 ? 2 : 1;
+  for (let m = step; m <= g.range; m += step) {
+    ctx.fillText(m + " m", x1 - 6, g.oy - m * g.s + (m === g.range ? 9 : 0));
+    ctx.fillText(m + " m", x1 - 6, g.oy + m * g.s - (m === g.range ? 9 : 0));
+  }
+  // user marker: small phone outline with a heading tick
+  ctx.fillStyle = C.text; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(g.ox - 7, g.oy - 11, 14, 22, 3) : ctx.rect(g.ox - 7, g.oy - 11, 14, 22); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(g.ox, g.oy - 20); ctx.lineTo(g.ox - 5, g.oy - 13); ctx.lineTo(g.ox + 5, g.oy - 13); ctx.closePath(); ctx.fill();
+}
+
+function drawFan(g) {
+  const a0 = -Math.PI / 2 - FOV, a1 = -Math.PI / 2 + FOV, R = g.range * g.s;
+  ctx.fillStyle = C.line; ctx.globalAlpha = 0.25; wedge(g, 1); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 1; ctx.font = "500 11px " + C.num; ctx.textBaseline = "middle";
+  const step = g.range > 6 ? 2 : 1;
+  for (let m = 1; m <= g.range; m++) {
+    const r = m * g.s;
+    ctx.strokeStyle = m === g.range ? C.strong : C.line;
+    ctx.beginPath(); ctx.arc(g.ox, g.oy, r, a0, a1); ctx.stroke();
+    if (m % step === 0) { ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.fillText(m + " m", g.ox + 5, g.oy - r + 9); }
+  }
+  for (const deg of [-60, -30, 0, 30, 60]) {
+    const a = deg * Math.PI / 180;
+    ctx.strokeStyle = Math.abs(deg) === 60 ? C.strong : C.line;
+    ctx.beginPath(); ctx.moveTo(g.ox, g.oy); ctx.lineTo(g.ox + R * Math.sin(a), g.oy - R * Math.cos(a)); ctx.stroke();
+    const tx = g.ox + (R + 12) * Math.sin(a);
+    if (Math.abs(deg) !== 60 && tx > 20 && tx < g.w - 20) {
+      ctx.fillStyle = C.muted; ctx.textAlign = "center"; ctx.fillText(deg + "°", tx, g.oy - (R + 12) * Math.cos(a));
+    }
+  }
+  ctx.fillStyle = C.text; ctx.fillRect(g.ox - 9, g.oy - 2, 18, 5);
+}
+
+function colorFor(d) { return d < 1.2 ? C.alert : d < 2.5 ? C.warn : C.accent; }
+
+function arrow(x1, y1, x2, y2, col) {
+  const ang = Math.atan2(y2 - y1, x2 - x1), head = 8;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - 0.45), y2 - head * Math.sin(ang - 0.45));
+  ctx.lineTo(x2 - head * Math.cos(ang + 0.45), y2 - head * Math.sin(ang + 0.45));
+  ctx.closePath(); ctx.fill();
+}
+
+function inView(g, tr) {
+  const d = Math.hypot(tr.x, tr.y);
+  if (d > g.range) return false;
+  return g.split || tr.y >= 0;
+}
+
+function drawTargets(g, now) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, g.top, g.w, g.bottom - g.top); ctx.clip();
+  for (const tr of state.tracks.values()) {
+    if (!tr.visible || !inView(g, tr)) continue;
+    const d = Math.hypot(tr.x, tr.y), col = colorFor(d);
+    ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = col;
+    for (let i = 1; i < tr.hist.length; i++) {
+      const p = tr.hist[i - 1], q = tr.hist[i];
+      ctx.globalAlpha = Math.max(0, 0.45 * (1 - (now - q.t) / TRAIL_SECONDS));
+      const [ax, ay] = toScreen(g, p.x, p.y), [bx, by] = toScreen(g, q.x, q.y);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const [sx, sy] = toScreen(g, tr.x, tr.y);
+    const v = Math.hypot(tr.vx, tr.vy);
+    if (v > 0.12) { const [ex, ey] = toScreen(g, tr.x + tr.vx * ARROW_SECONDS, tr.y + tr.vy * ARROW_SECONDS); arrow(sx, sy, ex, ey, col); }
+    ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(sx, sy, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.font = "500 12px " + C.num; ctx.textBaseline = "middle";
+    const label = d.toFixed(1) + " m" + (v > 0.12 ? "  " + v.toFixed(1) + " m/s" : "");
+    const tw = ctx.measureText(label).width;
+    const right = sx + 12 + tw + 6 < g.w - 12;               // flip the label left near the right edge
+    const lx = right ? sx + 12 : sx - 12 - tw, ly = sy - 12;
+    ctx.textAlign = "left";
+    ctx.fillStyle = C.bg; ctx.globalAlpha = 0.8; ctx.fillRect(lx - 3, ly - 9, tw + 6, 18); ctx.globalAlpha = 1;
+    ctx.fillStyle = C.text; ctx.fillText(label, lx, ly);
+  }
+  ctx.restore();
+}
+
+/* ---------------- Tracks: smoothing and motion vectors ----------------
+   The LD2450 reports position and a radial speed only, so the direction of travel
+   is worked out from how each person's position changes over the last half second. */
+function setTargets(sensor, targets, now) {
+  state.lastFrameAt[sensor] = now;
+  const seen = new Set();
+  for (const tg of targets) {
+    if (sensor === "r" && Math.hypot(tg.x, tg.y) < SELF_ZONE) continue;   // that's you, holding the phone
+    const id = sensor + tg.id;
+    const wx = sensor === "r" ? -tg.x : tg.x, wy = sensor === "r" ? -tg.y : tg.y;
+    seen.add(id);
+    let tr = state.tracks.get(id);
+    if (!tr || now - tr.t > 1 || Math.hypot(wx - tr.x, wy - tr.y) > 1.2) tr = { x: wx, y: wy, vx: 0, vy: 0, t: now, hist: [], sensor };
+    const dt = Math.max(1e-3, now - tr.t);
+    const a = Math.min(1, dt / 0.15);                 // position smoothing
+    const nx = tr.x + (wx - tr.x) * a, ny = tr.y + (wy - tr.y) * a;
+    const b = Math.min(1, dt / 0.5);                  // velocity smoothing
+    if (tr.hist.length) { tr.vx += ((nx - tr.x) / dt - tr.vx) * b; tr.vy += ((ny - tr.y) / dt - tr.vy) * b; }
+    tr.x = nx; tr.y = ny; tr.t = now; tr.visible = true;
+    tr.hist.push({ x: nx, y: ny, t: now });
+    while (tr.hist.length && now - tr.hist[0].t > TRAIL_SECONDS) tr.hist.shift();
+    state.tracks.set(id, tr);
+  }
+  for (const [id, tr] of state.tracks) {
+    if (tr.sensor !== sensor) continue;
+    if (!seen.has(id)) tr.visible = false;
+    if (now - tr.t > 2) state.tracks.delete(id);
+  }
+}
+function makeParser(role) {
+  // A plain radar frame belongs to the role this adapter was connected as.
+  // A two-radar bridge marks rear frames itself, so those always go behind.
+  return LD2450.createParser((tg, tag) => setTargets(tag === 1 ? "r" : role, tg, performance.now() / 1000));
+}
+
+/* ---------------- Readout and feedback ---------------- */
+function nearestTrack(g) {
+  let best = null, bd = Infinity;
+  for (const tr of state.tracks.values()) {
+    if (!tr.visible || !inView(g, tr)) continue;
+    const d = Math.hypot(tr.x, tr.y);
+    if (d < bd) { bd = d; best = tr; }
+  }
+  return best ? { tr: best, d: bd } : null;
+}
+function setV(id, text, unit, cls) { const el = $(id); el.innerHTML = text + "<small>" + unit + "</small>"; el.className = "v" + (cls ? " " + cls : ""); }
+function updateReadout(g, n) {
+  const count = [...state.tracks.values()].filter(t => t.visible && inView(g, t)).length;
+  $("countChip").textContent = count + (count === 1 ? " person" : " people");
+  setV("rRange", RANGES[state.rangeIdx], "m");
+  if (!n) { setV("rDist", "--", "m"); setV("rAng", "--", "°"); setV("rSpd", "--", "m/s"); return; }
+  const cls = n.d < 1.2 ? "alert" : n.d < 2.5 ? "warn" : "";
+  setV("rDist", n.d.toFixed(1), "m", cls);
+  setV("rAng", Math.round(Math.atan2(n.tr.x, n.tr.y) * 180 / Math.PI), "°");   // 0 = straight ahead, ±180 = directly behind
+  setV("rSpd", Math.hypot(n.tr.vx, n.tr.vy).toFixed(1), "m/s");
+}
+let audio = null;
+function beep(freq, dur) {
+  if (!state.sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), gn = audio.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.0001, audio.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.2, audio.currentTime + 0.01);
+    gn.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    o.connect(gn).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur + 0.02);
+  } catch {}
+}
+function feedback(t, n) {
+  if (!n) return;
+  const behind = n.tr.y < 0;                         // lower tone for someone behind you
+  if (t - state.lastBeep > Math.max(0.25, n.d * 0.45)) { beep((n.d < 1.2 ? 1320 : 880) * (behind ? 0.6 : 1), 0.06); state.lastBeep = t; }
+  if (n.d < 1.2 && t - state.lastVibe > 0.6 && navigator.vibrate) { try { navigator.vibrate(behind ? [40, 60, 40] : 50); } catch {} state.lastVibe = t; }
+}
+
+/* ---------------- Main loop ---------------- */
+let lastReadout = 0, lastDemo = 0;
+const rearActive = () => state.demo || state.sources.some(s => s.role === "r" || s.bridge) || performance.now() / 1000 - state.lastFrameAt.r < 2;
+function frame(ms) {
+  const t = ms / 1000;
+  if (state.demo && t - lastDemo > 0.05) {                 // 20 frames/s, like the sensor
+    const d = demoTargets(t); setTargets("f", d.front, t); setTargets("r", d.rear, t); lastDemo = t;
+  }
+  if (!state.demo) for (const k of ["f", "r"]) {
+    if (state.lastFrameAt[k] && t - state.lastFrameAt[k] > 1.5) for (const [id, tr] of state.tracks) if (tr.sensor === k) state.tracks.delete(id);
+  }
+  const g = geom();
+  ctx.clearRect(0, 0, g.w, g.h);
+  if (g.split) drawSplit(g, rearActive()); else drawFan(g);
+  drawTargets(g, t);
+  const n = nearestTrack(g);
+  if (t - lastReadout > 0.2) { updateReadout(g, n); lastReadout = t; }
+  feedback(t, n);
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- Controls ---------------- */
+function msg(text, isErr) { $("msg").textContent = text; $("msg").className = isErr ? "err" : ""; }
+function fail(e) { console.error(e); msg((e && e.message) || String(e), true); setChip("err", "Error"); }
+function setChip(cls, text) { $("srcChip").className = "chip " + cls; $("srcText").textContent = text; }
+function usbLabel() {
+  const n = state.sources.length;
+  $("btnUsb").textContent = n === 0 ? "Connect" : (n === 1 && !state.sources[0].bridge) ? "Add rear" : "Disconnect";
+}
+function setDemo(on) {
+  state.demo = on; $("btnDemo").setAttribute("aria-pressed", String(on)); state.tracks.clear();
+  state.lastFrameAt = { f: 0, r: 0 };
+  if (on) { setChip("demo", "Demo"); msg("Simulated people ahead and behind. Tap View to switch layouts."); }
+}
+async function disconnectAll() { for (const s of state.sources) { try { await s.close(); } catch {} } state.sources = []; usbLabel(); }
+$("btnDemo").onclick = async () => {
+  await disconnectAll(); setDemo(!state.demo);
+  if (!state.demo) { setChip("", "Idle"); msg("Demo off. Plug in the radar and tap Connect."); }
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function setMultiTarget(src) {
+  try { await sleep(300); for (const c of LD2450.multiTargetSequence()) { await src.write(c); await sleep(150); } }
+  catch (e) { console.warn("Could not send multi-target command", e); }
+}
+// Data check: after connecting, say whether bytes and frames are arriving, so wiring problems are obvious.
+setInterval(() => {
+  if (!state.sources.length) return;
+  const info = LD2450.bytes ? (LD2450.frames ? null : "Receiving data but no radar frames. Check the baud rate or swap TX and RX.") : "No data from the radar yet. Check 5V, GND and that TX goes to RXD.";
+  if (info && !$("msg").classList.contains("err")) msg(info);
+}, 3000);
+async function openAny(onData) {
+  const android = /Android/i.test(navigator.userAgent);
+  // On Android a CP2102 is reached through WebUSB; elsewhere Web Serial is the normal route.
+  if (android && "usb" in navigator) {
+    try { return await openWebUsb(onData); }
+    catch (e) {
+      // If Android already owns the port (some phones do for the bridge), newer Chrome exposes it through Web Serial instead.
+      if (e && e.name !== "NotFoundError" && "serial" in navigator) return openWebSerial(onData);
+      throw e;
+    }
+  }
+  if ("serial" in navigator) return openWebSerial(onData);
+  if ("usb" in navigator) return openWebUsb(onData);
+  throw new Error("This browser cannot reach USB devices. Use Chrome on Android or a desktop.");
+}
+$("btnUsb").onclick = async () => {
+  const n = state.sources.length;
+  if (n >= 2 || (n === 1 && state.sources[0].bridge)) { await disconnectAll(); setChip("", "Idle"); msg("Radars disconnected."); return; }
+  const role = n === 0 ? "f" : "r";
+  if (n === 0) { LD2450.bytes = 0; LD2450.frames = 0; }
+  try {
+    const src = await openAny(makeParser(role));
+    src.role = role;
+    src.bridge = /CDC/.test(src.name);           // the two-radar bridge shows up as a CDC serial device
+    if (!src.bridge) setMultiTarget(src);        // Rd-03D starts in single-target mode
+    if (state.demo) setDemo(false);
+    state.sources.push(src); usbLabel(); setChip("live", "Live");
+    msg(role === "f"
+      ? (src.bridge ? "Two-radar bridge connected. Front and rear are live." : "Front radar connected. Tap Add rear to plug in a second one.")
+      : "Rear radar connected. Front and rear are live.");
+  } catch (e) {
+    if (e && e.name === "NotFoundError") msg("No radar picked. Check the cable and OTG adapter, then try again.", true);
+    else if (e && e.name === "SecurityError") msg("USB is blocked on this page. Open the hosted version of the app in Chrome.", true);
+    else fail(e);
+  }
+};
+$("btnSound").onclick = () => {
+  state.sound = !state.sound; $("btnSound").setAttribute("aria-pressed", String(state.sound));
+  if (state.sound) beep(880, 0.06);
+};
+$("btnView").onclick = () => {
+  state.view = VIEWS[(VIEWS.indexOf(state.view) + 1) % VIEWS.length];
+  msg("View: " + VIEW_LABEL[state.view] + ".");
+};
+$("btnRange").onclick = () => { state.rangeIdx = (state.rangeIdx + 1) % RANGES.length; };
+async function keepAwake() { try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch {} }
+$("btnFull").onclick = async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch { msg("Full screen is not available here."); }
+  keepAwake();
+};
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+
+resize();
+requestAnimationFrame(frame);
+</script>
+
+</body>
+</html>
