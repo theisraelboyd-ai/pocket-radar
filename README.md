@@ -22,3 +22,7 @@ python3 tools/analyse_walk.py radar-walk-*.json
 ```
 
 It prints accuracy per spot, ghost spots, how well a still person is kept, drop-outs, and suggested calibration values.
+
+## Radar bridge firmware
+
+`firmware/` holds the ESP32 bridge (ESP32-C3 SuperMini for one radar, Waveshare ESP32-S3-Zero for front + rear). GitHub Actions builds it on every change and publishes the images; flash a board from Chrome on a computer at https://theisraelboyd-ai.github.io/pocket-radar/flash/

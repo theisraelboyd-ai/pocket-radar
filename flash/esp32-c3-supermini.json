@@ -1,0 +1,16 @@
+{
+  "name": "Pocket Radar bridge (ESP32-C3 SuperMini)",
+  "version": "latest",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [
+        {
+          "path": "firmware/esp32-c3-supermini.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

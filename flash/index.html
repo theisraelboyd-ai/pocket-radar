@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash the radar bridge</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+:root { --bg:#f4f6f8; --text:#15202b; --muted:#5f6e7a; --line:#d5dce2; --accent:#0b6bcb; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0e1317; --text:#e6edf2; --muted:#8d9ba6; --line:#222c34; --accent:#4ea4ff; } }
+body { background:var(--bg); color:var(--text); font:15px/1.5 Inter, system-ui, sans-serif; max-width:640px; margin:0 auto; padding:24px 16px 48px; }
+h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:28px 0 8px; }
+p, li { color:var(--text); } .muted { color:var(--muted); font-size:13px; }
+.card { border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:12px 0; }
+.card h3 { margin:0 0 6px; font-size:15px; }
+table { border-collapse:collapse; font-size:14px; } td, th { border-top:1px solid var(--line); padding:4px 10px 4px 0; text-align:left; }
+esp-web-install-button button[slot=activate] { font:600 14px system-ui; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; }
+a { color:var(--accent); }
+</style>
+</head>
+<body>
+<h1>Flash the radar bridge</h1>
+<p class="muted">Puts the Pocket Radar bridge firmware on an ESP32 board straight from the browser. Use Chrome or Edge on a computer, and a USB cable that carries data. <span id="ver"></span></p>
+
+<div class="card">
+  <h3>ESP32-C3 SuperMini (test unit, one radar)</h3>
+  <table>
+    <tr><th>Radar</th><th>C3 SuperMini pin</th></tr>
+    <tr><td>5V</td><td>5V</td></tr><tr><td>GND</td><td>GND</td></tr>
+    <tr><td>TX</td><td>GPIO 4</td></tr><tr><td>RX</td><td>GPIO 3</td></tr>
+  </table>
+  <p class="muted">All four are on the same edge of the board. An optional second (rear) radar goes to GPIO 1 (its TX) and GPIO 0 (its RX).</p>
+  <esp-web-install-button manifest="esp32-c3-supermini.json"><button slot="activate">Flash ESP32-C3 SuperMini</button></esp-web-install-button>
+</div>
+
+<div class="card">
+  <h3>Waveshare ESP32-S3-Zero (phone unit, front + rear)</h3>
+  <table>
+    <tr><th>Radar pin</th><th>Front</th><th>Rear</th></tr>
+    <tr><td>5V / GND</td><td>5V / GND</td><td>5V / GND</td></tr>
+    <tr><td>TX</td><td>GPIO 5</td><td>GPIO 7</td></tr><tr><td>RX</td><td>GPIO 6</td><td>GPIO 8</td></tr>
+  </table>
+  <esp-web-install-button manifest="esp32-s3-zero.json"><button slot="activate">Flash ESP32-S3-Zero</button></esp-web-install-button>
+</div>
+
+<h2>Steps</h2>
+<ol>
+  <li>Plug the board into the computer and press the button above. Pick the port (usually "USB JTAG/serial debug unit").</li>
+  <li>If no port shows up or flashing fails: hold <b>BOOT</b>, tap <b>RESET</b> (or plug it in while holding BOOT), release BOOT, and try again.</li>
+  <li>When it says done, tap RESET once, unplug, and plug the board into the phone. Open the <a href="../">radar app</a> and tap Connect.</li>
+</ol>
+<p class="muted">The C3's blue LED flickers while radar frames are coming in and stays on if the radar goes quiet (check its wires).</p>
+<script>fetch("firmware/version.txt").then(r => r.ok ? r.text() : "").then(t => { if (t) document.getElementById("ver").textContent = "Firmware build " + t.trim() + "."; });</script>
+</body>
+</html>

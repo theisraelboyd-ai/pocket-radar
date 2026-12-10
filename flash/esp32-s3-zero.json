@@ -1,0 +1,16 @@
+{
+  "name": "Pocket Radar bridge (ESP32-S3-Zero)",
+  "version": "latest",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "firmware/esp32-s3-zero.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
