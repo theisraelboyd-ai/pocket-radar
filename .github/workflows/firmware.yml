@@ -1,0 +1,52 @@
+# Builds the radar bridge firmware for each board and, on main, publishes the images to flash/firmware/
+# so the browser flasher (flash/index.html, on GitHub Pages) always offers the latest build.
+name: Build firmware
+on:
+  push:
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('firmware/platformio.ini') }}
+      - name: Install PlatformIO
+        run: pip install -U platformio esptool
+      - name: Build
+        working-directory: firmware
+        run: pio run
+      - name: Merge images (bootloader + partitions + app, flashed at 0x0)
+        run: |
+          set -e
+          mkdir -p out
+          for env in esp32-c3-supermini esp32-s3-zero; do
+            b=firmware/.pio/build/$env
+            chip=$([ "$env" = esp32-c3-supermini ] && echo esp32c3 || echo esp32s3)
+            boot=$([ "$chip" = esp32c3 ] && echo 0x0 || echo 0x0)
+            app0=$(find ~/.platformio/packages/framework-arduinoespressif32/tools/partitions -name boot_app0.bin | head -1)
+            python -m esptool --chip $chip merge_bin -o out/$env.bin --flash_mode dio --flash_size 4MB \
+              $boot $b/bootloader.bin 0x8000 $b/partitions.bin 0xe000 "$app0" 0x10000 $b/firmware.bin
+            ls -l out/$env.bin
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: firmware, path: out/*.bin }
+      - name: Publish to flash/firmware on main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -e
+          mkdir -p flash/firmware
+          cp out/*.bin flash/firmware/
+          echo "${GITHUB_SHA::7} $(date -u +%Y-%m-%dT%H:%MZ)" > flash/firmware/version.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flash/firmware
+          git diff --cached --quiet || git commit -m "Publish firmware build ${GITHUB_SHA::7}"
+          git push
