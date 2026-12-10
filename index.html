@@ -79,6 +79,51 @@ button.primary { background: var(--accent); color: #fff; flex-grow: 1.6; }
 @media (max-width: 420px) { .controls { gap: 2px; } button { font-size: 12.5px; padding: 10px 2px; } }
 button[aria-pressed="true"] { border-color: var(--line-strong); }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.top .right { display: flex; gap: 6px; align-items: center; }
+.top button.chip { flex: none; padding: 4px 10px; cursor: pointer; }
+.sheet {
+  position: fixed; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); z-index: 5;
+  max-height: 62vh; display: flex; flex-direction: column; background: var(--bg); box-shadow: 0 -6px 24px rgba(0,0,0,.18);
+}
+.sheet[hidden] { display: none; }
+.sheet-head { display: flex; gap: 8px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); }
+.seg { display: flex; flex: 1; border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+.seg button { padding: 7px 4px; }
+.seg button[aria-selected="true"] { background: var(--surface); border-color: var(--line-strong); }
+.sheet .done { flex: 0 0 auto; padding: 8px 14px; background: var(--accent); color: #fff; }
+.sheet-body { overflow-y: auto; padding: 4px 12px 12px; user-select: text; }
+.sheet h3 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 6px; }
+.sheet .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.sheet .row:first-of-type { border-top: 0; }
+.sheet .row > span:first-child { min-width: 0; }
+.sheet output { font-family: var(--font-num); color: var(--muted); margin-left: 4px; }
+.sheet input[type=range] { width: 46%; accent-color: var(--accent); }
+.sheet input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+.sheet .btns { display: flex; gap: 6px; }
+.sheet .btns button, .sheet .foot button, #wiz button { flex: none; border-color: var(--line-strong); padding: 7px 10px; }
+#wiz button.go { background: var(--accent); color: #fff; border-color: transparent; }
+.sheet .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
+.sheet .hint.ok { color: var(--accent); } .sheet .hint.bad { color: var(--alert); }
+#wiz p { margin: 0 0 8px; line-height: 1.45; }
+#wiz .wbtns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+#wiz input[type=number] { width: 64px; font: 500 14px var(--font-num); padding: 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--text); }
+.raw { width: 100%; border-collapse: collapse; font-family: var(--font-num); font-size: 12px; }
+.raw th { font: 500 11px var(--font-ui); color: var(--muted); text-align: right; padding: 2px 4px; }
+.raw td { text-align: right; padding: 3px 4px; border-top: 1px solid var(--line); white-space: nowrap; }
+.raw th:first-child, .raw td:first-child { text-align: left; }
+.sheet .foot { margin-top: 14px; }
+.sheet select { font: 500 13px var(--font-ui); padding: 6px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); max-width: 60%; }
+.sheet .wbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.sheet .wbtns button { flex: none; border-color: var(--line-strong); padding: 7px 10px; }
+.sheet .wbtns button.go { background: var(--accent); color: #fff; border-color: transparent; }
+.sheet button:disabled { opacity: .45; }
+.banner { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 48px); z-index: 4; display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: var(--bg); border-color: var(--accent); }
+.banner[hidden] { display: none; }
+.banner > div { flex: 1; min-width: 0; }
+.banner .bstep { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.banner .bsub { font: 500 13px var(--font-num); color: var(--muted); margin-top: 2px; }
+.banner.hold { border-color: var(--alert); } .banner.hold .bsub { color: var(--alert); }
+.banner button { flex: none; border-color: var(--line-strong); padding: 8px 14px; }
 #msg { font-size: 12px; color: var(--muted); margin: 0; padding: 0 4px; min-height: 1.2em; }
 #msg.err { color: var(--alert); }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -95,7 +140,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 <div class="bar top" id="topBar">
   <span id="srcChip" class="chip demo"><span class="dot"></span><span id="srcText">Demo</span></span>
-  <span class="chip" id="countChip">0 people</span>
+  <span class="right"><span class="chip" id="countChip">0 people</span><button class="chip" id="btnFull">Full screen</button></span>
 </div>
 
 <div class="bar bottom" id="bottomBar">
@@ -111,9 +156,61 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     <button id="btnSound" aria-pressed="false">Sound</button>
     <button id="btnRange">Range</button>
     <button id="btnView">View</button>
-    <button id="btnFull">Full</button>
+    <button id="btnCal">Calibrate</button>
   </div>
   <p id="msg">Simulated people ahead and behind. Tap View to switch layouts.</p>
+</div>
+
+<div class="panel banner" id="recBanner" hidden>
+  <div><div class="bstep" id="recStep"></div><div class="bsub" id="recSub"></div></div>
+  <button id="recStop">Stop</button>
+</div>
+
+<div class="panel sheet" id="calSheet" hidden>
+  <div class="sheet-head">
+    <div class="seg" role="tablist" aria-label="Radar">
+      <button id="calTabF" role="tab" aria-selected="true">Front radar</button>
+      <button id="calTabR" role="tab" aria-selected="false">Rear radar</button>
+    </div>
+    <button id="calDone" class="done">Done</button>
+  </div>
+  <div class="sheet-body">
+    <section>
+      <h3>Live readings</h3>
+      <table class="raw"><thead><tr><th></th><th>Raw x, y</th><th>Distance</th><th>Angle</th><th>Speed</th></tr></thead><tbody id="calRaw"></tbody></table>
+      <p class="hint" id="calRawHint">Connect a radar to see its readings.</p>
+    </section>
+    <section>
+      <h3>Guided check</h3>
+      <div id="wiz"></div>
+    </section>
+    <section>
+      <h3>Record a test walk</h3>
+      <p class="hint" style="margin:0 0 8px">The phone speaks each step, so you can walk while it records. It saves every raw radar frame to a file you can send back for analysis.</p>
+      <div class="row"><span>Walk</span><select id="recPattern"></select></div>
+      <p class="hint" id="recDesc"></p>
+      <div class="wbtns" style="margin-top:8px"><button class="go" id="recStart">Start recording</button><button id="recSave" disabled>Save file</button><button id="recShare" disabled>Share</button></div>
+      <p class="hint" id="recInfo"></p>
+    </section>
+    <section>
+      <h3>Mounting</h3>
+      <label class="row"><span>Swap left and right</span><input type="checkbox" id="calMirror"></label>
+      <label class="row"><span>Turn readings <output id="oYaw"></output></span><input type="range" id="calYaw" min="-30" max="30" step="1"></label>
+      <label class="row"><span>Distance scale <output id="oScale"></output></span><input type="range" id="calScale" min="0.8" max="1.2" step="0.01"></label>
+    </section>
+    <section>
+      <h3>Noise</h3>
+      <label class="row"><span>Ignore closer than <output id="oMin"></output></span><input type="range" id="calMin" min="0" max="2" step="0.1"></label>
+      <label class="row"><span>Ignore farther than <output id="oMax"></output></span><input type="range" id="calMax" min="1" max="8" step="0.5"></label>
+      <label class="row"><span>Smoothing <output id="oSmooth"></output></span><input type="range" id="calSmooth" min="0" max="2" step="1"></label>
+      <label class="row"><span>Show a person after <output id="oHits"></output></span><input type="range" id="calHits" min="1" max="6" step="1"></label>
+      <div class="row"><span>Ghost spots <output id="oGhosts"></output></span><span class="btns"><button id="calLearn">Learn empty room</button><button id="calClearGhosts">Clear</button></span></div>
+      <p class="hint">Learn empty room watches for 10 seconds with nobody in front of this radar. Anything it sees then (a fan, a curtain, a reflection off a metal door) is ignored from then on.</p>
+    </section>
+    <section class="foot">
+      <button id="calReset">Reset this radar</button>
+    </section>
+  </div>
 </div>
 
 <script>
@@ -135,7 +232,7 @@ const LD2450 = {
   },
   multiTargetSequence() { return [LD2450.cmd(0x00FF, [0x01, 0x00]), LD2450.cmd(0x0090), LD2450.cmd(0x00FE)]; },
   signed(lo, hi) { const raw = lo | (hi << 8); const mag = raw & 0x7FFF; return (raw & 0x8000) ? mag : -mag; },
-  createParser(onFrame) {
+  createParser(onFrame, onRaw) {
     let buf = new Uint8Array(0);
     return function push(chunk) {
       LD2450.bytes += chunk.length;
@@ -145,6 +242,7 @@ const LD2450 = {
       while (i + LD2450.LEN <= buf.length) {
         if (buf[i] === 0xAA && buf[i+1] === 0xFF && buf[i+2] === 0x03 && (buf[i+3] === 0x00 || buf[i+3] === 0x01) &&
             buf[i+28] === 0x55 && buf[i+29] === 0xCC) {
+          if (onRaw) onRaw(buf.subarray(i, i + LD2450.LEN), buf[i+3]);   // the untouched frame, for recordings
           const targets = [];
           for (let t = 0; t < 3; t++) {
             const o = i + 4 + t * 8;
@@ -262,7 +360,6 @@ const RANGES = [3, 6, 8];
 const FOV = 60 * Math.PI / 180;           // half-angle: one LD2450 covers about 120 degrees
 const TRAIL_SECONDS = 3;
 const ARROW_SECONDS = 1.5;
-const SELF_ZONE = 0.6;                    // rear radar ignores anything closer than this: the person holding the phone                // arrow tip = where the person will be in 1.5 s
 const VIEWS = ["split", "front", "frontWide"];
 const VIEW_LABEL = { split: "Ahead + behind", front: "Ahead", frontWide: "Ahead, wide" };
 const state = {
@@ -270,6 +367,46 @@ const state = {
   tracks: new Map(), lastFrameAt: { f: 0, r: 0 }, lastBeep: 0, lastVibe: 0
 };
 const $ = id => document.getElementById(id);
+
+/* ---------------- Calibration ----------------
+   Each radar has its own settings, kept on the phone (localStorage) between visits.
+   Readings are corrected in the radar's own frame, in this order:
+   swap left/right -> distance scale -> turn -> range gates -> ghost spots.
+   The rear radar is then turned 180 degrees into the world frame as before. */
+const CAL_KEY = "pocketRadar.calibration.v1";
+const SMOOTH = [ { pos: 0.08, vel: 0.3, label: "low" }, { pos: 0.15, vel: 0.5, label: "medium" }, { pos: 0.35, vel: 0.9, label: "high" } ];
+const CAL_DEFAULT = {
+  f: { mirror: false, yaw: 0, scale: 1, minR: 0, maxR: 8, smooth: 1, hits: 2, ghosts: [] },
+  r: { mirror: false, yaw: 0, scale: 1, minR: 0.6, maxR: 8, smooth: 1, hits: 2, ghosts: [] }   // rear: 0.6 m keeps the person holding the phone out
+};
+const GHOST_RADIUS = 0.35;
+function loadCal() {
+  const c = JSON.parse(JSON.stringify(CAL_DEFAULT));
+  try { const s = JSON.parse(localStorage.getItem(CAL_KEY) || "{}"); for (const k of ["f", "r"]) Object.assign(c[k], s[k] || {}); } catch {}
+  return c;
+}
+let cal = loadCal();
+function saveCal() { try { localStorage.setItem(CAL_KEY, JSON.stringify(cal)); } catch {} }
+// raw = as the radar reports it; returns the corrected position in the radar's own frame
+function correct(sensor, tg) {
+  const c = cal[sensor];
+  const x = c.mirror ? -tg.x : tg.x;
+  const r = Math.hypot(x, tg.y) * c.scale, a = Math.atan2(x, tg.y) + c.yaw * Math.PI / 180;
+  return { ...tg, x: r * Math.sin(a), y: r * Math.cos(a), r, raw: tg };
+}
+const live = { f: [], r: [] };          // latest frame per radar, for the readings table and the guided check
+const collectors = new Set();           // guided check and ghost learning listen to frames through these
+function processLive(sensor, targets, now) {
+  const c = cal[sensor], out = [];
+  live[sensor] = targets.map(tg => correct(sensor, tg));
+  for (const fn of collectors) fn(sensor, live[sensor]);
+  for (const tg of live[sensor]) {
+    if (tg.r < c.minR || tg.r > c.maxR) continue;
+    if (c.ghosts.some(gp => Math.hypot(gp[0] - tg.x, gp[1] - tg.y) < GHOST_RADIUS)) continue;
+    out.push(tg);
+  }
+  setTargets(sensor, out, now);
+}
 const cv = $("scope"), ctx = cv.getContext("2d");
 let C = {};
 function readColors() {
@@ -441,18 +578,20 @@ function setTargets(sensor, targets, now) {
   state.lastFrameAt[sensor] = now;
   const seen = new Set();
   for (const tg of targets) {
-    if (sensor === "r" && Math.hypot(tg.x, tg.y) < SELF_ZONE) continue;   // that's you, holding the phone
     const id = sensor + tg.id;
     const wx = sensor === "r" ? -tg.x : tg.x, wy = sensor === "r" ? -tg.y : tg.y;
     seen.add(id);
     let tr = state.tracks.get(id);
-    if (!tr || now - tr.t > 1 || Math.hypot(wx - tr.x, wy - tr.y) > 1.2) tr = { x: wx, y: wy, vx: 0, vy: 0, t: now, hist: [], sensor };
+    if (!tr || now - tr.t > 1 || Math.hypot(wx - tr.x, wy - tr.y) > 1.2) tr = { x: wx, y: wy, vx: 0, vy: 0, t: now, hist: [], sensor, hits: 0 };
+    const sm = state.demo ? SMOOTH[1] : SMOOTH[cal[sensor].smooth] || SMOOTH[1];
     const dt = Math.max(1e-3, now - tr.t);
-    const a = Math.min(1, dt / 0.15);                 // position smoothing
+    const a = Math.min(1, dt / sm.pos);               // position smoothing
     const nx = tr.x + (wx - tr.x) * a, ny = tr.y + (wy - tr.y) * a;
-    const b = Math.min(1, dt / 0.5);                  // velocity smoothing
+    const b = Math.min(1, dt / sm.vel);               // velocity smoothing
     if (tr.hist.length) { tr.vx += ((nx - tr.x) / dt - tr.vx) * b; tr.vy += ((ny - tr.y) / dt - tr.vy) * b; }
-    tr.x = nx; tr.y = ny; tr.t = now; tr.visible = true;
+    tr.hits++;
+    tr.x = nx; tr.y = ny; tr.t = now;
+    tr.visible = state.demo || tr.hits >= cal[sensor].hits;   // a person must show up in a few frames in a row: drops one-frame flickers
     tr.hist.push({ x: nx, y: ny, t: now });
     while (tr.hist.length && now - tr.hist[0].t > TRAIL_SECONDS) tr.hist.shift();
     state.tracks.set(id, tr);
@@ -466,7 +605,8 @@ function setTargets(sensor, targets, now) {
 function makeParser(role) {
   // A plain radar frame belongs to the role this adapter was connected as.
   // A two-radar bridge marks rear frames itself, so those always go behind.
-  return LD2450.createParser((tg, tag) => setTargets(tag === 1 ? "r" : role, tg, performance.now() / 1000));
+  return LD2450.createParser((tg, tag) => processLive(tag === 1 ? "r" : role, tg, performance.now() / 1000),
+                             (bytes, tag) => rec.push(tag === 1 ? "r" : role, bytes));
 }
 
 /* ---------------- Readout and feedback ---------------- */
@@ -614,6 +754,244 @@ $("btnFull").onclick = async () => {
   keepAwake();
 };
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+
+/* ---------------- Calibration sheet ---------------- */
+let calSensor = "f";
+const deg = v => Math.round(v) + "°";
+const fmtYaw = v => (v > 0 ? "+" : "") + Math.round(v) + "°";
+function calRender() {
+  const c = cal[calSensor];
+  $("calTabF").setAttribute("aria-selected", String(calSensor === "f"));
+  $("calTabR").setAttribute("aria-selected", String(calSensor === "r"));
+  $("calMirror").checked = c.mirror;
+  $("calYaw").value = c.yaw; $("oYaw").textContent = fmtYaw(c.yaw);
+  $("calScale").value = c.scale; $("oScale").textContent = "×" + c.scale.toFixed(2);
+  $("calMin").value = c.minR; $("oMin").textContent = c.minR.toFixed(1) + " m";
+  $("calMax").value = c.maxR; $("oMax").textContent = c.maxR.toFixed(1) + " m";
+  $("calSmooth").value = c.smooth; $("oSmooth").textContent = SMOOTH[c.smooth].label;
+  $("calHits").value = c.hits; $("oHits").textContent = c.hits === 1 ? "1 frame" : c.hits + " frames";
+  $("oGhosts").textContent = c.ghosts.length ? c.ghosts.length + " ignored" : "none";
+}
+function bindCal(id, key, parse) {
+  $(id).addEventListener("input", e => { cal[calSensor][key] = parse(e.target); saveCal(); calRender(); });
+}
+bindCal("calMirror", "mirror", el => el.checked);
+bindCal("calYaw", "yaw", el => +el.value);
+bindCal("calScale", "scale", el => +el.value);
+bindCal("calMin", "minR", el => +el.value);
+bindCal("calMax", "maxR", el => +el.value);
+bindCal("calSmooth", "smooth", el => +el.value);
+bindCal("calHits", "hits", el => +el.value);
+$("calTabF").onclick = () => { calSensor = "f"; wizStop(); calRender(); wizRender(); };
+$("calTabR").onclick = () => { calSensor = "r"; wizStop(); calRender(); wizRender(); };
+$("btnCal").onclick = () => { const sh = $("calSheet"); sh.hidden = !sh.hidden; if (!sh.hidden) { calRender(); wizRender(); } else wizStop(); };
+$("calDone").onclick = () => { $("calSheet").hidden = true; wizStop(); };
+$("calReset").onclick = () => { wizStop(); cal[calSensor] = JSON.parse(JSON.stringify(CAL_DEFAULT[calSensor])); saveCal(); calRender(); wizRender(); };
+$("calClearGhosts").onclick = () => { cal[calSensor].ghosts = []; saveCal(); calRender(); };
+
+// Live readings table: raw numbers straight from the radar, plus the corrected distance and angle.
+setInterval(() => {
+  if ($("calSheet").hidden) return;
+  const rows = live[calSensor], fresh = performance.now() / 1000 - state.lastFrameAt[calSensor] < 1.5 && !state.demo;
+  $("calRaw").innerHTML = fresh ? rows.map((tg, i) =>
+    "<tr><td>" + (i + 1) + "</td><td>" + tg.raw.x.toFixed(2) + ", " + tg.raw.y.toFixed(2) + "</td><td>" + tg.r.toFixed(2) + " m</td><td>" +
+    deg(Math.atan2(tg.x, tg.y) * 180 / Math.PI) + "</td><td>" + tg.speed.toFixed(2) + "</td></tr>").join("") : "";
+  $("calRawHint").textContent = state.demo ? "Calibration uses the real radar. Turn Demo off and connect." :
+    !fresh ? (calSensor === "r" ? "No rear radar frames yet." : "Connect a radar to see its readings.") :
+    rows.length ? "Distance and angle are after calibration. Raw x, y are in metres, as the radar sends them." : "Radar connected, nobody seen.";
+}, 250);
+
+// Ghost learning: 10 s with nobody in view; any 25 cm cell that lights up in 15% of frames becomes a ghost spot.
+$("calLearn").onclick = () => {
+  if (state.demo || !state.sources.length) { $("oGhosts").textContent = "connect first"; return; }
+  const sensor = calSensor, cells = new Map(); let frames = 0;
+  const fn = (s, tgs) => { if (s !== sensor) return; frames++; for (const tg of tgs) {
+    const k = Math.round(tg.x / 0.25) + "," + Math.round(tg.y / 0.25), e = cells.get(k) || { n: 0, x: 0, y: 0 };
+    e.n++; e.x += tg.x; e.y += tg.y; cells.set(k, e); } };
+  collectors.add(fn); $("calLearn").disabled = true;
+  let left = 10; $("oGhosts").textContent = "watching " + left + " s";
+  const tick = setInterval(() => {
+    left--; if (left > 0) { $("oGhosts").textContent = "watching " + left + " s"; return; }
+    clearInterval(tick); collectors.delete(fn); $("calLearn").disabled = false;
+    const found = [...cells.values()].filter(e => frames && e.n / frames > 0.15).map(e => [+(e.x / e.n).toFixed(2), +(e.y / e.n).toFixed(2)]);
+    cal[sensor].ghosts = cal[sensor].ghosts.concat(found); saveCal();
+    if (calSensor === sensor) calRender();
+    msg(found.length ? found.length + " ghost spot" + (found.length > 1 ? "s" : "") + " will be ignored." : "Nothing seen in the empty room. No ghost spots added.");
+  }, 1000);
+};
+
+/* Guided check, two steps:
+   1. Stand still at a measured distance straight out from the radar: sets distance scale and turn.
+   2. Step to the phone's right-hand side: checks left and right are not swapped. */
+let wiz = { step: 0, busy: false, dist: 2.0, result: "" }, wizFn = null, wizTimer = null;
+function wizStop() { if (wizFn) collectors.delete(wizFn); wizFn = null; clearTimeout(wizTimer); wiz.busy = false; }
+const median = a => { const b = [...a].sort((p, q) => p - q); return b.length ? b[b.length >> 1] : NaN; };
+function wizCollect(seconds, done) {
+  const sensor = calSensor, samples = [];
+  wizFn = (s, tgs) => {
+    if (s !== sensor || !tgs.length) return;
+    const near = tgs.filter(t => t.r > 0.4).sort((p, q) => p.r - q.r)[0];   // nearest person, ignoring the holder's hand
+    if (near) samples.push(near);
+  };
+  collectors.add(wizFn); wiz.busy = true; wizRender();
+  wizTimer = setTimeout(() => { wizStop(); done(samples); wizRender(); }, seconds * 1000);
+}
+function wizRender() {
+  const el = $("wiz"), where = calSensor === "f" ? "in front of the phone, straight out from its top edge" : "behind the phone, straight out from the rear radar";
+  const side = calSensor === "f" ? "Side step" : "Side step";
+  let h = "";
+  if (wiz.step === 0) {
+    h = "<p>Prop the phone up (or have someone hold it) with the radar pointing into an open space. Use a tape measure.</p>" +
+        "<div class='wbtns'><button class='go' id='wGo'>Start guided check</button></div>";
+  } else if (wiz.step === 1) {
+    h = "<p><b>1 of 2.</b> Stand still " + where + ", at</p>" +
+        "<div class='wbtns'><input type='number' id='wDist' min='1' max='5' step='0.1' value='" + wiz.dist + "'> m <button class='go' id='wGo'" + (wiz.busy ? " disabled" : "") + ">" + (wiz.busy ? "Measuring…" : "Measure (3 s)") + "</button><button id='wCancel'>Cancel</button></div>";
+  } else if (wiz.step === 2) {
+    h = "<p><b>2 of 2. " + side + ".</b> Move about 1 m towards the phone's <b>right-hand</b> side (the side of the right edge of its screen), stay about the same distance away, and stand still.</p>" +
+        "<div class='wbtns'><button class='go' id='wGo'" + (wiz.busy ? " disabled" : "") + ">" + (wiz.busy ? "Measuring…" : "Measure (3 s)") + "</button><button id='wCancel'>Cancel</button></div>";
+  } else {
+    h = "<div class='wbtns'><button id='wGo'>Run it again</button></div>";
+  }
+  if (wiz.result) h += "<p class='hint " + (wiz.ok ? "ok" : "bad") + "'>" + wiz.result + "</p>";
+  el.innerHTML = h;
+  const go = $("wGo"), cancel = $("wCancel"), dist = $("wDist");
+  if (dist) dist.oninput = () => { wiz.dist = +dist.value || 2; };
+  if (cancel) cancel.onclick = () => { wizStop(); wiz = { step: 0, busy: false, dist: wiz.dist, result: "" }; wizRender(); };
+  if (go) go.onclick = () => {
+    if (wiz.step === 0 || wiz.step === 3) { wiz.step = 1; wiz.result = ""; wizRender(); return; }
+    if (state.demo || !state.sources.length) { wiz.result = "Connect the radar first (Demo off, then Connect)."; wiz.ok = false; wizRender(); return; }
+    if (wiz.step === 1) wizCollect(3, samples => {
+      if (samples.length < 15) { wiz.result = "Saw you in only " + samples.length + " frames. Sway gently from side to side (the radar sees moving people best) and try again."; wiz.ok = false; return; }
+      const c = cal[calSensor];
+      // work back to the raw reading (after swap) so a repeat run doesn't stack corrections
+      const rawR = median(samples.map(t => t.r / c.scale));
+      const rawA = median(samples.map(t => Math.atan2(t.x, t.y) * 180 / Math.PI - c.yaw));
+      const scale = wiz.dist / rawR, yaw = -rawA;
+      if (scale < 0.8 || scale > 1.2 || Math.abs(yaw) > 30) {
+        wiz.result = "Measured " + rawR.toFixed(2) + " m at " + deg(rawA) + ". That is too far off to be the mounting; check you measured from the radar and stood straight out from it, then try again."; wiz.ok = false; return;
+      }
+      c.scale = +scale.toFixed(2); c.yaw = Math.round(yaw); saveCal(); calRender();
+      wiz.result = "Radar read " + rawR.toFixed(2) + " m at " + deg(rawA) + ". Distance scale set to ×" + c.scale.toFixed(2) + ", turn " + fmtYaw(c.yaw) + "."; wiz.ok = true; wiz.step = 2;
+    });
+    else if (wiz.step === 2) wizCollect(3, samples => {
+      if (samples.length < 15) { wiz.result = "Saw you in only " + samples.length + " frames. Sway gently and try again."; wiz.ok = false; return; }
+      const c = cal[calSensor];
+      // world x: positive = phone's right. Rear radar readings are turned 180 degrees, so their x flips.
+      const wx = median(samples.map(t => calSensor === "r" ? -t.x : t.x));
+      if (Math.abs(wx) < 0.3) { wiz.result = "You moved only " + Math.abs(wx).toFixed(2) + " m sideways. Take a bigger step and try again."; wiz.ok = false; return; }
+      if (wx < 0) { c.mirror = !c.mirror; c.yaw = -c.yaw; saveCal(); calRender(); wiz.result = "Left and right were swapped. Fixed. This radar is calibrated."; }
+      else wiz.result = "Left and right are correct. This radar is calibrated.";
+      wiz.ok = true; wiz.step = 3;
+    });
+  };
+}
+
+/* ---------------- Test walk recorder ----------------
+   Records every raw frame (30 bytes, hex) with its time, which radar sent it, and which step of the walk
+   was running. "move" = walking to the next spot, "hold" = standing on it. Each hold has the true
+   distance and angle, so the analysis script can compare what the radar saw with where you really were.
+   Angles: 0 = straight out from the radar, negative = phone's left, positive = phone's right. */
+const MOVE = 6, HOLD = 6;
+const away = s => s === "r" ? "behind the phone" : "in front of the phone";
+const sideWord = a => a === 0 ? "straight out" : Math.abs(a) + " degrees to the phone's " + (a < 0 ? "left" : "right");
+const stopsAt = (list) => list.map(([r, a]) => ({ say: "Go to " + r + (r === 1 ? " metre, " : " metres, ") + sideWord(a) + ".", move: MOVE, hold: HOLD, truth: { r, a } }));
+const PATTERNS = {
+  all: { name: "Full session (about 4 min)", desc: "Runs all of the walks below in a row: empty room, distance line, angle arc, standing still, then a free walk." },
+  empty: { name: "Empty room (20 s)", desc: "Step out of view. Shows ghost targets from furniture, fans and reflections.",
+    steps: () => [{ say: "Leave the radar's view and stay out of it.", move: 8, hold: 20, truth: { empty: true } }] },
+  line: { name: "Distance line", desc: "Put tape marks on the floor at 1, 2, 3, 4 and 5 m straight out from the radar. You walk out and stop on each one. Tests distance accuracy.",
+    steps: () => stopsAt([[1, 0], [2, 0], [3, 0], [4, 0], [5, 0]]) },
+  arc: { name: "Angle arc", desc: "Mark five spots 2.5 m from the radar: 45° and 30° to the phone's left, straight out, 30° and 45° to its right. Tests angle and left/right.",
+    steps: () => stopsAt([[2.5, -45], [2.5, -30], [2.5, 0], [2.5, 30], [2.5, 45]]) },
+  still: { name: "Standing still", desc: "Stand completely still 2 m straight out for 20 s, then sway gently for 10 s. Shows how well the radar keeps a still person.",
+    steps: () => [{ say: "Go to 2 metres straight out and stand completely still.", move: MOVE, hold: 20, truth: { r: 2, a: 0, still: true } },
+                  { say: "Now sway gently from side to side, on the same spot.", move: 2, hold: 10, truth: { r: 2, a: 0, sway: true } }] },
+  free: { name: "Free walk (60 s)", desc: "Walk around the room any way you like: in and out of view, fast and slow. Tests tracking and drop-outs.",
+    steps: () => [{ say: "Walk around freely for one minute.", move: 2, hold: 60, truth: { free: true } }] }
+};
+PATTERNS.all.steps = () => ["empty", "line", "arc", "still", "free"].flatMap(k => PATTERNS[k].steps());
+const rec = {
+  on: false, frames: [], steps: [], step: -1, phase: "", t0: 0, data: null, timer: null,
+  push(sensor, bytes) {
+    if (!this.on) return;
+    let hex = ""; for (const b of bytes) hex += (b < 16 ? "0" : "") + b.toString(16);
+    this.frames.push([+(performance.now() / 1000 - this.t0).toFixed(3), sensor, this.step, this.phase, hex]);
+  }
+};
+for (const [k, p] of Object.entries(PATTERNS)) $("recPattern").insertAdjacentHTML("beforeend", "<option value='" + k + "'>" + p.name + "</option>");
+$("recPattern").onchange = () => { $("recDesc").textContent = PATTERNS[$("recPattern").value].desc; };
+$("recPattern").onchange();
+function say(text) {
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; speechSynthesis.speak(u); } catch {}
+}
+function tone(freq, dur) { const s = state.sound; state.sound = true; beep(freq, dur); state.sound = s; }
+function recStart() {
+  if (state.demo || !state.sources.length) { $("recInfo").textContent = "Connect the radar first (Demo off, then Connect)."; return; }
+  const key = $("recPattern").value, sensor = calSensor;
+  rec.steps = PATTERNS[key].steps().map(st => ({ ...st, sensor }));
+  rec.frames = []; rec.on = true; rec.t0 = performance.now() / 1000; rec.step = -1; rec.data = null;
+  rec.meta = { app: "pocket-radar", version: 1, pattern: key, sensor, started: new Date().toISOString(), userAgent: navigator.userAgent,
+               adapters: state.sources.map(s => s.name), calibration: JSON.parse(JSON.stringify(cal)) };
+  $("calSheet").hidden = true; wizStop(); $("recBanner").hidden = false;
+  keepAwake();
+  nextStep();
+}
+function nextStep() {
+  rec.step++;
+  if (rec.step >= rec.steps.length) return recFinish("Done. Recording saved, tap Save file.");
+  const st = rec.steps[rec.step];
+  const where = st.truth.r ? " (" + away(st.sensor) + ")" : "";
+  rec.phase = "move"; st.tMove = +(performance.now() / 1000 - rec.t0).toFixed(3);
+  say(st.say); bannerCount(st.say + where, "Get there", st.move, () => {
+    rec.phase = "hold"; st.tHold = +(performance.now() / 1000 - rec.t0).toFixed(3);
+    tone(1320, 0.12);
+    if (st.truth.r && !st.truth.sway) say("Hold still.");
+    bannerCount(st.say + where, st.truth.free ? "Recording" : st.truth.empty ? "Stay out of view" : "Hold", st.hold, () => {
+      st.tEnd = +(performance.now() / 1000 - rec.t0).toFixed(3); tone(660, 0.12); nextStep();
+    });
+  });
+}
+function bannerCount(text, label, secs, done) {
+  let left = secs;
+  const draw = () => { $("recStep").textContent = "Step " + (rec.step + 1) + " of " + rec.steps.length + ". " + text;
+    $("recSub").textContent = label + " · " + left + " s · " + rec.frames.length + " frames";
+    $("recBanner").classList.toggle("hold", rec.phase === "hold"); };
+  draw(); clearInterval(rec.timer);
+  rec.timer = setInterval(() => { left--; if (left <= 0) { clearInterval(rec.timer); done(); } else draw(); }, 1000);
+}
+function recFinish(text) {
+  clearInterval(rec.timer); rec.on = false; $("recBanner").hidden = true;
+  rec.data = { ...rec.meta, ended: new Date().toISOString(),
+    frameFormat: "[seconds since start, radar f=front r=rear, step index, phase move|hold, 30-byte LD2450 frame as hex]",
+    steps: rec.steps.map(({ say, truth, sensor, tMove, tHold, tEnd }) => ({ say, truth, sensor, tMove, tHold, tEnd })),
+    frames: rec.frames };
+  say(text.split(".")[0] + ".");
+  $("recSave").disabled = $("recShare").disabled = false;
+  $("recInfo").textContent = rec.frames.length + " frames recorded over " + (rec.frames.length ? rec.frames[rec.frames.length - 1][0].toFixed(0) : 0) + " s. Save the file and send it back in the chat.";
+  $("calSheet").hidden = false; calRender();
+  msg(text);
+}
+function recFile() {
+  const stamp = rec.data.started.slice(0, 16).replace(/[-:]/g, "").replace("T", "-");
+  return new File([JSON.stringify(rec.data)], "radar-walk-" + rec.data.pattern + "-" + stamp + ".json", { type: "application/json" });
+}
+$("recStart").onclick = recStart;
+$("recStop").onclick = () => recFinish("Recording stopped early. What was recorded can still be saved.");
+$("recSave").onclick = () => {
+  if (!rec.data) return;
+  const f = recFile(), a = document.createElement("a");
+  a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $("recInfo").textContent = "Saved " + f.name + " to Downloads.";
+};
+$("recShare").onclick = async () => {
+  if (!rec.data) return;
+  const f = recFile();
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: f.name });
+    else $("recInfo").textContent = "Sharing files is not available here. Use Save file.";
+  } catch (e) { if (e.name !== "AbortError") $("recInfo").textContent = "Share failed: " + e.message; }
+};
 
 resize();
 requestAnimationFrame(frame);
