@@ -7,3 +7,18 @@ Live app: https://theisraelboyd-ai.github.io/pocket-radar/
 - Open it in Chrome on Android, plug in the radar, tap **Connect**.
 - On connect the app switches the radar to multi-target tracking (up to 3 people).
 - No radar? Tap **Demo** for simulated targets.
+
+## Calibrate
+
+Tap **Calibrate** (settings are kept on the phone, separately for the front and rear radar).
+
+- **Guided check**: stand still at a measured distance straight out from the radar, then step to the phone's right. Sets distance scale, turn and left/right swap.
+- **Mounting**: the same three settings by hand.
+- **Noise**: ignore closer / farther than, smoothing, how many frames a person must appear in before showing, and **Learn empty room** to ignore fixed ghost spots.
+- **Record a test walk**: the phone speaks each step (empty room, distance line at 1 to 5 m, angle arc at 2.5 m, standing still, free walk) and records every raw frame. Save the file, then run:
+
+```
+python3 tools/analyse_walk.py radar-walk-*.json
+```
+
+It prints accuracy per spot, ghost spots, how well a still person is kept, drop-outs, and suggested calibration values.
